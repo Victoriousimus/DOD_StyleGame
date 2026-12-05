@@ -49,6 +49,10 @@ namespace gmth {
 		f_4b x;
 		f_4b y;
 	};
+	struct SDrawOffsets {
+		f_4b x;
+		f_4b y;
+	};
 	struct F8_2pos {
 		f_8b x;
 		f_8b y;

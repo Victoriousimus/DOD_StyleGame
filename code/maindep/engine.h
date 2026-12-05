@@ -124,7 +124,7 @@ namespace emg {
 			struct Render_data_type { //render;
 				gmth::SInstnAttrib MeshAttribs_[ONLINE_LIMIT]{};	// Массив атрибутов
 				gmth::SDrawCommand MeshCommands_[MODELS_LIMIT]{};	// Массив комманд
-				gmth::F4_2pos	  RegionOffsets_[REGION_DRAWS_COUNT]{};		// Массив плоских смещений регионов
+				gmth::SDrawOffsets RegionOffsets_[REGION_DRAWS_COUNT]{};		// Массив плоских смещений регионов
 				gmth::SDrawCommand RegionCommands_[REGION_COMND_COUNT]{};	// Массив комманд отрисовки для каждого LOD
 				struct GPU_render_type{
 					//+++++++++++++++++++++[MODELS]+++++++++++++++++++++
