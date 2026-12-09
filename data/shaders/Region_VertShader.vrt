@@ -12,6 +12,9 @@ layout(std140, binding = 0) uniform SpaceMatrix {
 layout(std430, binding = 1) readonly buffer RegionOffsets {
     vec2 Transform[];
 };
+layout(std430, binding = 4) readonly buffer RegionMapping {
+    float LayerId[9];
+};
 out vec2  TexCoord;
 out float DifColor;
 void main() {

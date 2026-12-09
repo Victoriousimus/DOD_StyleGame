@@ -248,6 +248,7 @@ __forceinline void load_all_vetex_data(f_4b** result_array, i_8b* array_size, i_
 		return;
 	}
 	for (i_4b j, i = 0; i < lengt_accum - 5; ++i) {
+		if (fileText[i + 4] != '=') continue;
 		if(SYM_MeshMeshData(fileText)) {
 			fileNames[model_count] = new t_sym[64];
 			if (!fileNames[model_count]) {
@@ -442,28 +443,28 @@ __forceinline void load_prog_to_GPU() {
 		return;
 	}
 	// Создание шейдерной программы и линковка программы для объектов
-	emg_GPU.index_draw_mesh_shader_ = glCreateProgram();
-	glAttachShader(emg_GPU.index_draw_mesh_shader_, Prog.mesh_VertShader);
-	glAttachShader(emg_GPU.index_draw_mesh_shader_, Prog.mesh_FragShader);
-	glLinkProgram(emg_GPU.index_draw_mesh_shader_);
-	glGetProgramiv(emg_GPU.index_draw_mesh_shader_, GL_LINK_STATUS, &Prog.success_loading);
+	emg_GPU.index_mesh_shader_ = glCreateProgram();
+	glAttachShader(emg_GPU.index_mesh_shader_, Prog.mesh_VertShader);
+	glAttachShader(emg_GPU.index_mesh_shader_, Prog.mesh_FragShader);
+	glLinkProgram(emg_GPU.index_mesh_shader_);
+	glGetProgramiv(emg_GPU.index_mesh_shader_, GL_LINK_STATUS, &Prog.success_loading);
 	if (!Prog.success_loading) {
 		glDeleteShader(Prog.compute_Shader);
 		glDeleteShader(Prog.mesh_VertShader);
 		glDeleteShader(Prog.mesh_FragShader);
 		char infoLog[1024];
-		glGetProgramInfoLog(emg_GPU.index_draw_mesh_shader_, 1024, NULL, infoLog);
+		glGetProgramInfoLog(emg_GPU.index_mesh_shader_, 1024, NULL, infoLog);
 		Logger.SetError("ERROR::SHADER::PROGRAM::LINKING_FAILED [ BASE_DRAW_SHADER ]  LOG:\n");
 		Logger.SetError(infoLog);
 		Logger.SetError("\n");
 		return;
 	}
 	// Создание шейдерной программы и линковка программы для местности
-	emg_GPU.index_draw_region_shader_ = glCreateProgram();
-	glAttachShader(emg_GPU.index_draw_region_shader_, Prog.region_VertShader);
-	glAttachShader(emg_GPU.index_draw_region_shader_, Prog.region_FragShader);
-	glLinkProgram(emg_GPU.index_draw_region_shader_);
-	glGetProgramiv(emg_GPU.index_draw_region_shader_, GL_LINK_STATUS, &Prog.success_loading);
+	emg_GPU.index_region_shader_ = glCreateProgram();
+	glAttachShader(emg_GPU.index_region_shader_, Prog.region_VertShader);
+	glAttachShader(emg_GPU.index_region_shader_, Prog.region_FragShader);
+	glLinkProgram(emg_GPU.index_region_shader_);
+	glGetProgramiv(emg_GPU.index_region_shader_, GL_LINK_STATUS, &Prog.success_loading);
 	if (!Prog.success_loading) {
 		glDeleteShader(Prog.compute_Shader);
 		glDeleteShader(Prog.mesh_VertShader);
@@ -471,7 +472,7 @@ __forceinline void load_prog_to_GPU() {
 		glDeleteShader(Prog.region_VertShader);
 		glDeleteShader(Prog.region_FragShader);
 		char infoLog[1024];
-		glGetProgramInfoLog(emg_GPU.index_draw_region_shader_, 1024, NULL, infoLog);
+		glGetProgramInfoLog(emg_GPU.index_region_shader_, 1024, NULL, infoLog);
 		Logger.SetError("ERROR::SHADER::PROGRAM::LINKING_FAILED [ BASE_DRAW_SHADER ]  LOG:\n");
 		Logger.SetError(infoLog);
 		Logger.SetError("\n");
@@ -554,14 +555,6 @@ __forceinline void load_mesh_to_GPU() {
 }
 // Init() < - Подготавливает буфер для мешей террейна
 __forceinline void init_wrld_in_GPU() {
-	/*
-	Реализуем такой замсел:
-		По заданным параметрам генерируем плоские равномерные массивы вершин,
-		так чтобы каждый мапсель(вершина) соответствовала теккселю карты высот.
-		В шейдере выбераем тексель по формуле:
-			(Mapxel + offset)/MAP_SIZE. (где MAP_SIZE - это длиннна одной стороны карты)
-		Смещение же добавляем дискретно, только если выхожим за размер ожного mapxel.
-	*/
 	i_8b bufferByteSize{};
 	emg_GPU.RegionCommands_refc_ = nullptr;
 	emg_GPU.RegionOffsets_refc_ = nullptr;
@@ -653,6 +646,18 @@ __forceinline void init_wrld_in_GPU() {
 			Logger.SetError("GL_ERROR :"); Logger.SetError(error_code); Logger.SetError("\n");
 		}
 	}
+	{//+++++++++++++++++[ LayerID Buffer ]+++++++++++++++++
+		u_4b type = GL_SHADER_STORAGE_BUFFER, flag = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
+		bufferByteSize = static_cast<i_8b>(REGION_HMAPS_COUNT) * 8;
+		emg_GPU.RegionIndexMap_refc_ = bild_refc_storage(&emg_GPU.index_region_indexmap_, bufferByteSize, emg::Layout::Layers, type, flag);
+		if (!emg_GPU.RegionIndexMap_refc_)  Logger.SetError("ERROR::[render.h]: LENDSPACE_UNMAPPED [emg_GPU.RegionIndexMap_refc_]\n");
+		else memcpy(emg_GPU.RegionIndexMap_refc_, emg_DrawData.RegionLayers_, bufferByteSize);
+		u_8b error_code = glGetError();
+		if (error_code != GL_NO_ERROR) {
+			Logger.SetError("ERROR::[render.h]: LENDSPACE_BUFFER_FAIL \"emg_GPU.index_region_offsets_\"\n");
+			Logger.SetError("GL_ERROR :"); Logger.SetError(error_code); Logger.SetError("\n");
+		}
+	}
 	{//+++++++++++++++++[ Offsets Buffer ]+++++++++++++++++
 		bufferByteSize = static_cast<i_8b>(REGION_DRAWS_COUNT) * 8;
 		u_4b type = GL_SHADER_STORAGE_BUFFER, flag = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
@@ -686,6 +691,7 @@ __forceinline void load_txtr_to_GPU() {
 		return;
 	}
 	for (u_4b j, i = 0; i < lengt_accum - 5; ++i) {
+		if (fileText[i + 4] != '=') continue;
 		if (SYM_TexturesAtlas(fileText)) {
 			fileNames[texture_count] = new t_sym[64];
 			if (!fileNames[texture_count]) {
@@ -742,6 +748,7 @@ __forceinline void load_hmap_to_GPU() {
 		return;
 	}
 	for (u_4b j, i = 0; i < lengt_accum - 5; ++i) {
+		if (fileText[i+4] != '=') continue;
 		if (SYM_RegionMeshData(fileText)) {
 			GeometryfileName = new t_sym[64];
 			if (!GeometryfileName) {
@@ -753,7 +760,8 @@ __forceinline void load_hmap_to_GPU() {
 			for (j = 0, i += 6; i < lengt_accum; ++i, ++j) {
 				GeometryfileName[j] = fileText[i];
 				if (GeometryfileName[j] == '*') break;
-			} GeometryfileName[j] = '\0';
+			} 
+			GeometryfileName[j] = '\0';
 			lengt_accum = j;
 		}
 	}
@@ -762,13 +770,13 @@ __forceinline void load_hmap_to_GPU() {
 		Logger.SetError("ERROR::[ render.h ]: load_hmap_to_GPU(): map:= : fileName = malloc(64)\n");
 		return;
 	}
-	glGenTextures(1, &emg_GPU.index_region_geometry_);
-	glBindTexture(GL_TEXTURE_2D_ARRAY, emg_GPU.index_region_geometry_);
+	glGenTextures(1, &emg_GPU.index_region_heights_);
+	glBindTexture(GL_TEXTURE_2D_ARRAY, emg_GPU.index_region_heights_);
 	glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, 512, 512, 9);
-	for (i_4b i = 0; i < 3; ++i) {
+	for (i_4b texture_array_index = 0; texture_array_index < 3; ++texture_array_index) {
 		for (i_4b j = 0; j < 3; ++j) {
 			u_1b* data;
-			GeometryfileName[lengt_accum - 5] = '0' + static_cast<t_sym>(i);
+			GeometryfileName[lengt_accum - 5] = '0' + static_cast<t_sym>(texture_array_index);
 			GeometryfileName[lengt_accum - 9] = '0' + static_cast<t_sym>(j);
 			data = stbi_load(GeometryfileName, &x, &y, &n, 4);
 			if (!data) {
@@ -778,7 +786,8 @@ __forceinline void load_hmap_to_GPU() {
 				delete[] GeometryfileName;
 				return;
 			}
-			glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, i, x, y, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
+			glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_array_index, x, y, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
+			stbi_image_free(data);
 		}
 	}
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -806,53 +815,47 @@ __forceinline void emg::render::Exit() {
 		glUnmapBuffer(GL_SHADER_STORAGE_BUFFER);
 		emg_GPU.MeshAttribs_refc_ = nullptr;
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, NULL);
+		glDeleteBuffers(1, &emg_GPU.index_mesh_attribs_);
 	}
 	if (emg_GPU.MeshCommands_refc_) {
 		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, emg_GPU.index_mesh_commands_);
 		glUnmapBuffer(GL_DRAW_INDIRECT_BUFFER);
 		emg_GPU.MeshCommands_refc_ = nullptr;
 		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, NULL);
+		glDeleteBuffers(1, &emg_GPU.index_mesh_commands_);
 	}
 	if (emg_GPU.RegionOffsets_refc_) {
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, emg_GPU.index_region_offsets_);
 		glUnmapBuffer(GL_SHADER_STORAGE_BUFFER);
 		emg_GPU.RegionOffsets_refc_ = nullptr;
 		glBindBuffer(GL_SHADER_STORAGE_BUFFER, NULL);
+		glDeleteBuffers(1, &emg_GPU.index_region_offsets_);
 	}
 	if (emg_GPU.RegionCommands_refc_) {
 		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, emg_GPU.index_region_commands_);
 		glUnmapBuffer(GL_DRAW_INDIRECT_BUFFER);
 		emg_GPU.RegionCommands_refc_ = nullptr;
 		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, NULL);
-	}
-	if (emg_GPU.index_mesh_VAO_)
-		glDeleteVertexArrays(1, &emg_GPU.index_mesh_VAO_);
-	if (emg_GPU.index_region_VAO_)
-		glDeleteVertexArrays(1, &emg_GPU.index_region_VAO_);
-	if (emg_GPU.index_mesh_VBO_)
-		glDeleteBuffers(1, &emg_GPU.index_mesh_VBO_);
-	if (emg_GPU.index_region_VBO_)
-		glDeleteBuffers(1, &emg_GPU.index_region_VBO_);
-	if (emg_GPU.index_mesh_commands_)
-		glDeleteBuffers(1, &emg_GPU.index_mesh_commands_);
-	if (emg_GPU.index_mesh_attribs_)
-		glDeleteBuffers(1, &emg_GPU.index_mesh_attribs_);
-	if (emg_GPU.index_region_commands_)
 		glDeleteBuffers(1, &emg_GPU.index_region_commands_);
-	if (emg_GPU.index_region_offsets_)
-		glDeleteBuffers(1, &emg_GPU.index_region_offsets_);
-	if (emg_GPU.index_camera_UBO_)
-		glDeleteBuffers(1, &emg_GPU.index_camera_UBO_);
-	if (emg_GPU.index_mesh_matrix_)
-		glDeleteBuffers(1, &emg_GPU.index_mesh_matrix_);
-	if (emg_DrawData.count_texutres_)
-		glDeleteTextures(emg_DrawData.count_texutres_, emg_GPU.textures_index_);
-	if (emg_GPU.index_compute_shader_)
-		glDeleteProgram(emg_GPU.index_compute_shader_);
-	if (emg_GPU.index_draw_mesh_shader_)
-		glDeleteProgram(emg_GPU.index_draw_mesh_shader_);
-	if (emg_GPU.index_draw_region_shader_)
-		glDeleteProgram(emg_GPU.index_draw_region_shader_);
+	}
+	if (emg_GPU.RegionIndexMap_refc_) {
+		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, emg_GPU.index_region_indexmap_);
+		glUnmapBuffer(GL_DRAW_INDIRECT_BUFFER);
+		emg_GPU.RegionIndexMap_refc_ = nullptr;
+		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, NULL);
+		glDeleteBuffers(1, &emg_GPU.index_region_indexmap_);
+	}
+	if (emg_DrawData.count_texutres_) glDeleteTextures(emg_DrawData.count_texutres_, emg_GPU.textures_index_);
+	if (emg_GPU.index_mesh_VBO_) glDeleteBuffers(1, &emg_GPU.index_mesh_VBO_);
+	if (emg_GPU.index_mesh_VAO_) glDeleteVertexArrays(1, &emg_GPU.index_mesh_VAO_);
+	if (emg_GPU.index_region_VBO_) glDeleteBuffers(1, &emg_GPU.index_region_VBO_);
+	if (emg_GPU.index_region_VAO_) glDeleteVertexArrays(1, &emg_GPU.index_region_VAO_);
+	if (emg_GPU.index_camera_UBO_) glDeleteBuffers(1, &emg_GPU.index_camera_UBO_);
+	if (emg_GPU.index_mesh_matrix_) glDeleteBuffers(1, &emg_GPU.index_mesh_matrix_);
+	if (emg_GPU.index_region_heights_) glDeleteBuffers(1, &emg_GPU.index_region_heights_);
+	if (emg_GPU.index_mesh_shader_) glDeleteProgram(emg_GPU.index_mesh_shader_);
+	if (emg_GPU.index_region_shader_) glDeleteProgram(emg_GPU.index_region_shader_);
+	if (emg_GPU.index_compute_shader_) glDeleteProgram(emg_GPU.index_compute_shader_);
 }
 // Метод: Отрисовка сцены
 __forceinline void emg::render::CreateFrame() {
@@ -880,14 +883,14 @@ __forceinline void emg::render::CreateFrame() {
 	glActiveTexture(GL_TEXTURE0);							//Активация текстур
 	glBindTexture(GL_TEXTURE_2D, emg_GPU.textures_index_[0]);//Используем текстуру
 	glActiveTexture(GL_TEXTURE1);							//Активация текстур
-	glBindTexture(GL_TEXTURE_2D_ARRAY, emg_GPU.index_region_geometry_);//Используем текстуру
-	glUseProgram(emg_GPU.index_draw_region_shader_); // При использовании этой программы значительно просидает ФПС!!!!!!!!!!!!!!!!!
+	glBindTexture(GL_TEXTURE_2D_ARRAY, emg_GPU.index_region_heights_);//Используем текстуру
+	glUseProgram(emg_GPU.index_region_shader_); // При использовании этой программы значительно просидает ФПС!!!!!!!!!!!!!!!!!
 	{ // Начало работы с шейдером отрисовки регионов
 		glBindVertexArray(emg_GPU.index_region_VAO_);
 		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, emg_GPU.index_region_commands_);
 		glMultiDrawArraysIndirect(GL_TRIANGLES, 0, REGION_COMND_COUNT, sizeof(gmth::SDrawCommand)); //Отрисовка всех инстансов
 	}
-	glUseProgram(emg_GPU.index_draw_mesh_shader_);
+	glUseProgram(emg_GPU.index_mesh_shader_);
 	{ // Начало работы с шейдером отрисовки сущностей
 		glBindVertexArray(emg_GPU.index_mesh_VAO_);
 		glBindBuffer(GL_DRAW_INDIRECT_BUFFER, emg_GPU.index_mesh_commands_);

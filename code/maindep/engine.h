@@ -116,8 +116,11 @@ namespace emg {
 	enum Layout {
 		MshPos = 0, MshNrm = 1, MshTex = 2,
 		RegPos = 0, RegTex = 1,
-		VwProj = 0, Offset = 1,
-		Attrib = 2, Matrix = 3
+		VwProj = 0,
+		Offset = 1,
+		Attrib = 2,
+		Matrix = 3,
+		Layers = 4
 	};
 	struct {//  LIMIT: 12 544 / 1 073 741 824 bytes
 		public:
@@ -126,25 +129,28 @@ namespace emg {
 				gmth::SDrawCommand MeshCommands_[MODELS_LIMIT]{};	// Массив комманд
 				gmth::SDrawOffsets RegionOffsets_[REGION_DRAWS_COUNT]{};		// Массив плоских смещений регионов
 				gmth::SDrawCommand RegionCommands_[REGION_COMND_COUNT]{};	// Массив комманд отрисовки для каждого LOD
+				f_4b RegionLayers_[REGION_HMAPS_COUNT]{};		// Массив плоских смещений регионов
 				struct GPU_render_type{
 					//+++++++++++++++++++++[MODELS]+++++++++++++++++++++
-					PMem MeshCommands_refc_{};		// &< Указатель на память (GPU) массива команд 
 					PMem MeshAttribs_refc_{};		// &< Указатель на память (GPU) массива атрибутов
+					PMem MeshCommands_refc_{};		// &< Указатель на память (GPU) массива команд 
 					u_4b index_mesh_VAO_{};				// Индекс вершинного массива моделей объектов
 					u_4b index_mesh_VBO_{};				// Индекс вершинного буффера моделей объектов
 					u_4b index_mesh_matrix_{};			// Индекс массива модельных матриц в шейдере
 					u_4b index_mesh_commands_{};		// Индекс массива комманд
 					u_4b index_mesh_attribs_{};			// Индекс массива аттрибутов в шейдере
-					u_4b index_draw_mesh_shader_{};		// Индекс шейдера отрисовки моделей
+					u_4b index_mesh_shader_{};		// Индекс шейдера отрисовки моделей
 					//+++++++++++++++++++++[REGION]+++++++++++++++++++++
-					PMem RegionCommands_refc_{};	// &< Указатель на память (GPU) массива команд
 					PMem RegionOffsets_refc_{};		// &< Указатель на память (GPU) массива смещений
+					PMem RegionCommands_refc_{};	// &< Указатель на память (GPU) массива команд
+					PMem RegionIndexMap_refc_{};	// &< Указатель на память (GPU) массива индексов слоя
 					u_4b index_region_VAO_{};			// Индекс вершинного массива моделей местности
 					u_4b index_region_VBO_{};			// Индекс вершинного буффера моделей местности
 					u_4b index_region_commands_{};		// Индекс массива комманд
-					u_4b index_region_geometry_{};		// Индекс массива карт высот
+					u_4b index_region_heights_{};		// Индекс текстурного массива карт высот
 					u_4b index_region_offsets_{};		// Индекс массива аттрибутов в шейдере
-					u_4b index_draw_region_shader_{};	// Индекс шейдера отрисовки местности
+					u_4b index_region_indexmap_{};		// Индекс индексного массива высот
+					u_4b index_region_shader_{};	// Индекс шейдера отрисовки местности
 					//+++++++++++++++++++++[OTHRES]+++++++++++++++++++++
 					u_4b textures_index_[TEXTUR_LIMIT]{};	// ID текстурного буфера
 					u_4b index_camera_UBO_{};			// Индекс матрицы пространства(камеры) в шейдере
