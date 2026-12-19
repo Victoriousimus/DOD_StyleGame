@@ -29,7 +29,7 @@
 
 // загрузка региона
 __forceinline void Interpolation_UpdateLendspaces() {
-	//glNamedBufferSubData(emg_Region.index_mesh_VBO_, slot * REGION_VERTEX_SIZE, bytes, data);
+
 }
 // Обновление массива атрибутов
 __forceinline void Interpolation_UpdateAttributes() {
@@ -52,24 +52,24 @@ __forceinline void Interpolation_UpdateCameraData() {
 	emg_DrawData.Camera.ang_front_.z = cosf(emg_DrawData.Camera.angle_.x);
 	//Считываем смещение по осям
 	if (emg_WindowData.Input.key_flags_[EMG_INPUT_FRONT]) {
-		emg_DrawData.Camera.postn_.x += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
-		emg_DrawData.Camera.postn_.z += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.z;
+		emg_DrawData.Camera.pos_.x += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
+		emg_DrawData.Camera.pos_.z += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.z;
 	}
 	if (emg_WindowData.Input.key_flags_[EMG_INPUT_BACK]) {
-		emg_DrawData.Camera.postn_.x -= emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
-		emg_DrawData.Camera.postn_.z -= emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.z;
+		emg_DrawData.Camera.pos_.x -= emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
+		emg_DrawData.Camera.pos_.z -= emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.z;
 	}
 	if (emg_WindowData.Input.key_flags_[EMG_INPUT_LEFT]) {
-		emg_DrawData.Camera.postn_.x += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.z;
-		emg_DrawData.Camera.postn_.z -= emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
+		emg_DrawData.Camera.pos_.x += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.z;
+		emg_DrawData.Camera.pos_.z -= emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
 	}
 	if (emg_WindowData.Input.key_flags_[EMG_INPUT_RIGTH]) {
-		emg_DrawData.Camera.postn_.x -= emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.z;
-		emg_DrawData.Camera.postn_.z += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
+		emg_DrawData.Camera.pos_.x -= emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.z;
+		emg_DrawData.Camera.pos_.z += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
 	}
 	// Вверх / Вниз
-	if (emg_WindowData.Input.key_flags_[EMG_INPUT_UP])   emg_DrawData.Camera.postn_.y += emg_DrawData.Camera.velocity_;
-	if (emg_WindowData.Input.key_flags_[EMG_INPUT_DOWN]) emg_DrawData.Camera.postn_.y -= emg_DrawData.Camera.velocity_;
+	if (emg_WindowData.Input.key_flags_[EMG_INPUT_UP])   emg_DrawData.Camera.pos_.y += emg_DrawData.Camera.velocity_;
+	if (emg_WindowData.Input.key_flags_[EMG_INPUT_DOWN]) emg_DrawData.Camera.pos_.y -= emg_DrawData.Camera.velocity_;
 	//Обновим матрицу вида
 	emg_DrawData.Camera.ang_front_.y = cosf(emg_DrawData.Camera.angle_.y);
 	emg_DrawData.Camera.ang_front_.x *= emg_DrawData.Camera.ang_front_.y;
@@ -77,11 +77,11 @@ __forceinline void Interpolation_UpdateCameraData() {
 	emg_DrawData.Camera.ang_front_.y = sinf(emg_DrawData.Camera.angle_.y);
 	emg_DrawData.Camera.ang_front_ = glm::normalize(emg_DrawData.Camera.ang_front_);
 	emg_DrawData.Camera.view_matrix_ = emg_DrawData.Camera.projection_matrix_ *
-		glm::lookAt( emg_DrawData.Camera.postn_, emg_DrawData.Camera.postn_ + emg_DrawData.Camera.ang_front_, emg_DrawData.Camera.null_view_ );
+		glm::lookAt( emg_DrawData.Camera.pos_, emg_DrawData.Camera.pos_ + emg_DrawData.Camera.ang_front_, emg_DrawData.Camera.null_view_ );
 }
 
 // Процедура формирования шейдерного буфера с прямой ссылкой на память
-__forceinline PMem bild_refc_storage(u_4b* buf_id, i_8b byte_size, i_4b layout, u_4b type, u_4b flags) {
+__forceinline PMem bild_storage_refc(u_4b* buf_id, i_8b byte_size, i_4b layout, u_4b type, u_4b flags) {
 	PMem buf_refc = nullptr;
 	glGenBuffers(1, buf_id);
 	glBindBuffer(type, *buf_id);
@@ -95,11 +95,11 @@ __forceinline PMem bild_refc_storage(u_4b* buf_id, i_8b byte_size, i_4b layout, 
 	return buf_refc;
 }
 // Построение массивов аттрибутов и вершин регионов
-__forceinline f_4b* bild_region(i_8b* array_size, i_4b quad_w, f_4b stride_c) {
+__forceinline f_4b* bild_region_data(i_8b* array_size, i_4b quad_w, f_4b stride_c) {
 	*array_size = 0;
 	const i_8b QUAD_W = quad_w;
 	const f_4b COORDINATE_STRIDE = stride_c;
-	const i_8b floatCount = QUAD_W * QUAD_W * 24;
+	const i_8b floatCount = (QUAD_W + 1) * (QUAD_W + 1) * 24;
 	f_4b* Array = new f_4b[floatCount];
 	for (i_8b y = 0; y < QUAD_W; ++y) {
 		for (i_8b x = 0; x < QUAD_W; ++x) {
@@ -393,9 +393,9 @@ __forceinline void init_draw_params() {
 __forceinline void init_view_matrix() {
 	emg_DrawData.Camera.angle_.x = 5.94f;
 	emg_DrawData.Camera.angle_.y = -0.7f;
-	emg_DrawData.Camera.postn_.x = 11.66f;
-	emg_DrawData.Camera.postn_.y = 18.29f;
-	emg_DrawData.Camera.postn_.z = -26.1f;
+	emg_DrawData.Camera.pos_.x = 11.66f;
+	emg_DrawData.Camera.pos_.y = 18.29f;
+	emg_DrawData.Camera.pos_.z = -26.1f;
 	emg_DrawData.Camera.projection_matrix_ = glm::perspective(
 		glm::radians(emg_DrawData.Camera.fov_),
 		emg::Data.Window.DetailData.scale_koef_,
@@ -533,7 +533,7 @@ __forceinline void load_mesh_to_GPU() {
 	{//+++++++++++++++++[ Attrib Buffer ]++++++++++++++++++
 		bufferByteSize = static_cast<i_8b>(ONLINE_LIMIT) * sizeof(gmth::SInstnAttrib);
 		u_4b type = GL_SHADER_STORAGE_BUFFER, flag = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
-		emg_GPU.MeshAttribs_refc_ = bild_refc_storage(&emg_GPU.index_mesh_attribs_, bufferByteSize, emg::Layout::Attrib, type, flag);
+		emg_GPU.MeshAttribs_refc_ = bild_storage_refc(&emg_GPU.index_mesh_attribs_, bufferByteSize, emg::Layout::Attrib, type, flag);
 		if (!emg_GPU.MeshAttribs_refc_) Logger.SetError("ERROR::[ render.h ]: MODELS_MAPING_FAIL &<-MeshAttribs_refc_\n");
 		u_8b error_code = glGetError();
 		if (error_code != GL_NO_ERROR) {
@@ -544,7 +544,7 @@ __forceinline void load_mesh_to_GPU() {
 	{//+++++++++++++++++[ Command Buffer ]+++++++++++++++++
 		bufferByteSize = static_cast<i_8b>(MODELS_LIMIT) * sizeof(gmth::SDrawCommand);
 		u_4b type = GL_DRAW_INDIRECT_BUFFER, flag = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
-		emg_GPU.MeshCommands_refc_ = bild_refc_storage(&emg_GPU.index_mesh_commands_, bufferByteSize, -1, type, flag);
+		emg_GPU.MeshCommands_refc_ = bild_storage_refc(&emg_GPU.index_mesh_commands_, bufferByteSize, -1, type, flag);
 		if (!emg_GPU.MeshCommands_refc_) Logger.SetError("ERROR::[ render.h ]: MODELS_MAPING_FAIL &<-MeshCommands_refc_\n");
 		u_8b error_code = glGetError();
 		if (error_code != GL_NO_ERROR) {
@@ -572,7 +572,7 @@ __forceinline void init_wrld_in_GPU() {
 				Logger.SetError("ERROR::[render.h]: LENDSPACE_BILD_FAIL [ LOD_");
 				Logger.SetError(i); Logger.SetError(" <-> SIZE < 1 ]\n");
 			}
-			LOD_data[i] = bild_region(&LOD_size[i], mapxl_count, mapxl_size);
+			LOD_data[i] = bild_region_data(&LOD_size[i], mapxl_count, mapxl_size);
 			full_size += LOD_size[i];
 			if (!LOD_data[i] || LOD_size[i] < 24) {
 				Logger.SetError("ERROR::[render.h]: LENDSPACE_BILD_FAIL [ LOD_");
@@ -614,7 +614,6 @@ __forceinline void init_wrld_in_GPU() {
 			emg_DrawData.RegionOffsets_[i].x = static_cast<f_4b>(MAP_MAXIMAL * MAPXEL_SIZE * i);
 			emg_DrawData.RegionOffsets_[i].y = 0.0f;
 		}
-
 		bufferByteSize = full_size * sizeof(f_4b);
 		glGenVertexArrays(1, &emg_GPU.index_region_VAO_);
 		glBindVertexArray(emg_GPU.index_region_VAO_);
@@ -637,7 +636,7 @@ __forceinline void init_wrld_in_GPU() {
 	{//+++++++++++++++++[ Command Buffer ]+++++++++++++++++
 		bufferByteSize = static_cast<i_8b>(REGION_COMND_COUNT) * 16;
 		u_4b type = GL_DRAW_INDIRECT_BUFFER, flag = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
-		emg_GPU.RegionCommands_refc_ = bild_refc_storage(&emg_GPU.index_region_commands_, bufferByteSize, -1, type, flag);
+		emg_GPU.RegionCommands_refc_ = bild_storage_refc(&emg_GPU.index_region_commands_, bufferByteSize, -1, type, flag);
 		if (!emg_GPU.RegionCommands_refc_) Logger.SetError("ERROR::[render.h]: LENDSPACE_UNMAPPED [emg_GPU.RegionCommands_refc_]\n");
 		else memcpy(emg_GPU.RegionCommands_refc_, emg_DrawData.RegionCommands_, bufferByteSize);
 		u_8b error_code = glGetError();
@@ -649,19 +648,22 @@ __forceinline void init_wrld_in_GPU() {
 	{//+++++++++++++++++[ LayerID Buffer ]+++++++++++++++++
 		u_4b type = GL_SHADER_STORAGE_BUFFER, flag = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
 		bufferByteSize = static_cast<i_8b>(REGION_HMAPS_COUNT) * 8;
-		emg_GPU.RegionIndexMap_refc_ = bild_refc_storage(&emg_GPU.index_region_indexmap_, bufferByteSize, emg::Layout::Layers, type, flag);
+		for (i_4b i = 0; i < REGION_HMAPS_COUNT; ++i) {
+			emg::Data.Render.RegionLayers_[i] = static_cast<f_4b>(i);
+		}
+		emg_GPU.RegionIndexMap_refc_ = bild_storage_refc(&emg_GPU.index_region_indexmap_, bufferByteSize, emg::Layout::Layers, type, flag);
 		if (!emg_GPU.RegionIndexMap_refc_)  Logger.SetError("ERROR::[render.h]: LENDSPACE_UNMAPPED [emg_GPU.RegionIndexMap_refc_]\n");
 		else memcpy(emg_GPU.RegionIndexMap_refc_, emg_DrawData.RegionLayers_, bufferByteSize);
 		u_8b error_code = glGetError();
 		if (error_code != GL_NO_ERROR) {
-			Logger.SetError("ERROR::[render.h]: LENDSPACE_BUFFER_FAIL \"emg_GPU.index_region_offsets_\"\n");
+			Logger.SetError("ERROR::[render.h]: LENDSPACE_BUFFER_FAIL \"emg_GPU.index_region_indexmap_\"\n");
 			Logger.SetError("GL_ERROR :"); Logger.SetError(error_code); Logger.SetError("\n");
 		}
 	}
 	{//+++++++++++++++++[ Offsets Buffer ]+++++++++++++++++
 		bufferByteSize = static_cast<i_8b>(REGION_DRAWS_COUNT) * 8;
 		u_4b type = GL_SHADER_STORAGE_BUFFER, flag = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
-		emg_GPU.RegionOffsets_refc_ = bild_refc_storage(&emg_GPU.index_region_offsets_, bufferByteSize, emg::Layout::Offset, type, flag);
+		emg_GPU.RegionOffsets_refc_ = bild_storage_refc(&emg_GPU.index_region_offsets_, bufferByteSize, emg::Layout::Offset, type, flag);
 		if (!emg_GPU.RegionOffsets_refc_)  Logger.SetError("ERROR::[render.h]: LENDSPACE_UNMAPPED [emg_GPU.RegionOffsets_refc_]\n");
 		else memcpy(emg_GPU.RegionOffsets_refc_, emg_DrawData.RegionOffsets_, bufferByteSize);
 		u_8b error_code = glGetError();
@@ -773,10 +775,11 @@ __forceinline void load_hmap_to_GPU() {
 	glGenTextures(1, &emg_GPU.index_region_heights_);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, emg_GPU.index_region_heights_);
 	glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, 512, 512, 9);
-	for (i_4b texture_array_index = 0; texture_array_index < 3; ++texture_array_index) {
+	for (i_4b i = 0; i < 3; ++i) {
 		for (i_4b j = 0; j < 3; ++j) {
 			u_1b* data;
-			GeometryfileName[lengt_accum - 5] = '0' + static_cast<t_sym>(texture_array_index);
+			i_4b tex_index = (i * 3) + j;
+			GeometryfileName[lengt_accum - 5] = '0' + static_cast<t_sym>(i);
 			GeometryfileName[lengt_accum - 9] = '0' + static_cast<t_sym>(j);
 			data = stbi_load(GeometryfileName, &x, &y, &n, 4);
 			if (!data) {
@@ -786,7 +789,7 @@ __forceinline void load_hmap_to_GPU() {
 				delete[] GeometryfileName;
 				return;
 			}
-			glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, texture_array_index, x, y, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
+			glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, tex_index, x, y, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
 			stbi_image_free(data);
 		}
 	}
@@ -921,7 +924,7 @@ __forceinline void emg::render::CreateFrame() {
 #define UnitVisualData emg::Data.Logic.unit_visual_data_
 #define UnitPositionData emg::Data.Logic.unit_global_step_
 //Добавить сущность в рендер : emg::Data.Render.essence_add_to_show_id_
-__forceinline void emg::render::InsertInDrawPipline(u_2b entityID) {
+__forceinline void emg::render::InsertInDrawPipeline(u_2b entityID) {
 	gmth::SEssenceMeta& ToShow_EntyData = UnitVisualData[entityID];
 	gmth::U2_2pos ToShow_EntyPoint = UnitPositionData[entityID];
 	std::atomic<Bool>& IsFree = emg::Data.Render.draw_command_is_free_;
@@ -967,9 +970,8 @@ __forceinline void emg::render::InsertInDrawPipline(u_2b entityID) {
 	Update.store(true, std::memory_order_release);
 	IsFree.store(true, std::memory_order_release);
 }
-#undef UnitPositionData emg::Data.Logic.unit_global_step_
 //Удалить сущность из рендера : emg::Data.Render.essence_add_to_hide_id_
-__forceinline void emg::render::RemoveInDrawPipline(u_2b entityID) {
+__forceinline void emg::render::RemoveInDrawPipeline(u_2b entityID) {
 	gmth::SEssenceMeta& ToHide_EntyData = UnitVisualData[entityID];
 	std::atomic<Bool>& IsFree = emg::Data.Render.draw_command_is_free_;
 	std::atomic<Bool>& Update = emg::Data.Render.draw_command_update_;
@@ -978,7 +980,7 @@ __forceinline void emg::render::RemoveInDrawPipline(u_2b entityID) {
 	i_4b& CmndCount = emg::Data.Render.count_commands_;
 
 	if (InstCount <= 0) {
-		Logger.SetError("ERROR::[ render.h ]: RemoveInDrawPipline()\n");
+		Logger.SetError("ERROR::[ render.h ]: RemoveInDrawPipeline()\n");
 		Logger.SetError("\temg_DrawData.count_instaces_ <= 0\n");
 		Logger.SetError("\temg_DrawData.count_instaces_ = ");
 		Logger.SetError(InstCount);
@@ -988,7 +990,7 @@ __forceinline void emg::render::RemoveInDrawPipline(u_2b entityID) {
 	i_2b& mesh = ToHide_EntyData.mesh_id;
 	i_2b& inst = ToHide_EntyData.inst_id;
 	if (DRW_Commands[mesh].inst_count < 1) {
-		Logger.SetError("ERROR::[ render.h ]: RemoveInDrawPipline()\n");
+		Logger.SetError("ERROR::[ render.h ]: RemoveInDrawPipeline()\n");
 		Logger.SetError("\tDRW_Commands[mesh].inst_count < 1\n");
 		Logger.SetError("\tDRW_Commands[mesh].inst_count = ");
 		Logger.SetError(DRW_Commands[mesh].inst_count);
@@ -1018,9 +1020,9 @@ __forceinline void emg::render::RemoveInDrawPipline(u_2b entityID) {
 	Update.store(true, std::memory_order_release);
 	IsFree.store(true, std::memory_order_release);
 }
+#undef UnitPositionData
 #undef UnitVisualData 
 #undef DRW_Commands
 #undef DRW_Attribs
 #undef COUT_CMD
-//===========================================================================================
 #endif //MY_LIB_RENDER_REALISATION

@@ -124,51 +124,52 @@ namespace emg {
 	};
 	struct {//  LIMIT: 12 544 / 1 073 741 824 bytes
 		public:
-			struct Render_data_type { //render;
-				gmth::SInstnAttrib MeshAttribs_[ONLINE_LIMIT]{};	// Массив атрибутов
-				gmth::SDrawCommand MeshCommands_[MODELS_LIMIT]{};	// Массив комманд
-				gmth::SDrawOffsets RegionOffsets_[REGION_DRAWS_COUNT]{};		// Массив плоских смещений регионов
+			struct { // Render;
+				gmth::SDrawCommand MeshCommands_[MODELS_LIMIT]{};			// Массив комманд
 				gmth::SDrawCommand RegionCommands_[REGION_COMND_COUNT]{};	// Массив комманд отрисовки для каждого LOD
-				f_4b RegionLayers_[REGION_HMAPS_COUNT]{};		// Массив плоских смещений регионов
-				struct GPU_render_type{
+				gmth::SInstnAttrib MeshAttribs_[ONLINE_LIMIT]{};			// Массив атрибутов
+				gmth::SDrawOffsets RegionOffsets_[REGION_DRAWS_COUNT]{};	// Массив плоских смещений регионов
+				gmth::U2_2pos RegionMaping_[REGION_HMAPS_COUNT]{};			// Фиксация загруженных регионов
+				f_4b RegionLayers_[REGION_DRAWS_COUNT]{};					// Массив индексов карт высот регионов
+				struct {
 					//+++++++++++++++++++++[MODELS]+++++++++++++++++++++
 					PMem MeshAttribs_refc_{};		// &< Указатель на память (GPU) массива атрибутов
 					PMem MeshCommands_refc_{};		// &< Указатель на память (GPU) массива команд 
-					u_4b index_mesh_VAO_{};				// Индекс вершинного массива моделей объектов
-					u_4b index_mesh_VBO_{};				// Индекс вершинного буффера моделей объектов
-					u_4b index_mesh_matrix_{};			// Индекс массива модельных матриц в шейдере
-					u_4b index_mesh_commands_{};		// Индекс массива комманд
-					u_4b index_mesh_attribs_{};			// Индекс массива аттрибутов в шейдере
+					u_4b index_mesh_VAO_{};			// Индекс вершинного массива моделей объектов
+					u_4b index_mesh_VBO_{};			// Индекс вершинного буффера моделей объектов
+					u_4b index_mesh_matrix_{};		// Индекс массива модельных матриц в шейдере
+					u_4b index_mesh_commands_{};	// Индекс массива комманд
+					u_4b index_mesh_attribs_{};		// Индекс массива аттрибутов в шейдере
 					u_4b index_mesh_shader_{};		// Индекс шейдера отрисовки моделей
 					//+++++++++++++++++++++[REGION]+++++++++++++++++++++
 					PMem RegionOffsets_refc_{};		// &< Указатель на память (GPU) массива смещений
 					PMem RegionCommands_refc_{};	// &< Указатель на память (GPU) массива команд
 					PMem RegionIndexMap_refc_{};	// &< Указатель на память (GPU) массива индексов слоя
-					u_4b index_region_VAO_{};			// Индекс вершинного массива моделей местности
-					u_4b index_region_VBO_{};			// Индекс вершинного буффера моделей местности
-					u_4b index_region_commands_{};		// Индекс массива комманд
-					u_4b index_region_heights_{};		// Индекс текстурного массива карт высот
-					u_4b index_region_offsets_{};		// Индекс массива аттрибутов в шейдере
-					u_4b index_region_indexmap_{};		// Индекс индексного массива высот
+					u_4b index_region_VAO_{};		// Индекс вершинного массива моделей местности
+					u_4b index_region_VBO_{};		// Индекс вершинного буффера моделей местности
+					u_4b index_region_commands_{};	// Индекс массива комманд
+					u_4b index_region_heights_{};	// Индекс текстурного массива карт высот
+					u_4b index_region_offsets_{};	// Индекс массива аттрибутов в шейдере
+					u_4b index_region_indexmap_{};	// Индекс индексного массива высот
 					u_4b index_region_shader_{};	// Индекс шейдера отрисовки местности
 					//+++++++++++++++++++++[OTHRES]+++++++++++++++++++++
 					u_4b textures_index_[TEXTUR_LIMIT]{};	// ID текстурного буфера
-					u_4b index_camera_UBO_{};			// Индекс матрицы пространства(камеры) в шейдере
-					u_4b index_compute_shader_{};		// Индекс шейдера расчетов
+					u_4b index_camera_UBO_{};				// Индекс матрицы пространства(камеры) в шейдере
+					u_4b index_compute_shader_{};			// Индекс шейдера расчетов
 				} GPU;
-				struct Camera_render_type {//Камера
-					m4_64b projection_matrix_{};// Матрица проекции
-					m4_64b view_matrix_{};	// Матрица вида(камеры)
+				struct {
+					m4_64b projection_matrix_{};	// Матрица проекции
+					m4_64b view_matrix_{};			// Матрица вида(камеры)
 					v3_12b null_view_{};
 					v3_12b ang_front_{};
 					v3_12b angle_{};
-					v3_12b postn_{};
-					f_4b* view_refc_{};	//Быстрая ссылка на матрицу Пространства (оперативная память)
-					i_4b  view_size_{};	//Размер матрицы Пространства
-					f_4b velocity_{};
-					f_4b far_{};	//Дистанция отрисовки
-					f_4b near_{};	//Плоскость отсечения
-					f_4b fov_{};	//Угол обора
+					v3_12b pos_{};					//Позиция камеры в координатах сцены
+					f_4b* view_refc_{};				//Быстрая ссылка на матрицу Пространства (оперативная память)
+					i_4b  view_size_{};				//Размер матрицы Пространства
+					f_4b velocity_{};				//Смещение камеры в координатах сцены на 1 кадр
+					f_4b far_{};					//Дистанция отрисовки
+					f_4b near_{};					//Плоскость отсечения
+					f_4b fov_{};					//Угол обора
 				} Camera;
 				i_4b count_texutres_{};		//Количество текстур и атласов
 				i_4b count_instaces_{};		//Количество инстансов в кадре
@@ -177,7 +178,7 @@ namespace emg {
 				std::atomic<Bool> draw_command_update_{};	// Массив команд отрисовки изменен
 				std::atomic<Bool> draw_command_is_free_{};	// Массив команд отрисовки доступен
 			} Render;
-			struct { //window;
+			struct { // Window;
 				struct {//ПОЛЕ ПАРАМЕТРОВ:
 					struct {
 						i_2b key_nums_[KEYS_LIMIT]{};
@@ -240,8 +241,8 @@ namespace emg {
 		__forceinline extern void Init();
 		__forceinline extern void Exit();
 		__forceinline extern void CreateFrame();
-		__forceinline extern void InsertInDrawPipline(u_2b);
-		__forceinline extern void RemoveInDrawPipline(u_2b);
+		__forceinline extern void InsertInDrawPipeline(u_2b);
+		__forceinline extern void RemoveInDrawPipeline(u_2b);
 	}
 	namespace logics {
 		__forceinline extern void Init();

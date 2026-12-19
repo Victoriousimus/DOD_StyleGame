@@ -19,7 +19,7 @@ void main() {
 	int MatrixIndex = gl_InstanceID + gl_BaseInstance;
     vec3 Normales = mat3(modelCompMatrices[MatrixIndex]) * attrib_vertex_Nrm;
     vec3 FrontVec = vec3(0.5773502,0.5773502,0.5773502); 
-	diff = clamp(dot( Normales, FrontVec ), 0.25, 0.93); // Учитываем матрицу модели
+	diff = clamp( dot( Normales, FrontVec ), 0.25, 0.93 ); // Учитываем матрицу модели
 	TexCoord = attrib_vertex_Tex;
     gl_Position = ViewProjMatrix * modelCompMatrices[MatrixIndex] * vec4(attrib_vertex_Pos, 1.0);
 }

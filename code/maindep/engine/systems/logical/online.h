@@ -3,8 +3,8 @@
 #define MY_LIB_ONLINE_LOGICS_REALISATION
 #define Curs emg::Data.Logic.online_manager_list_
 #define Queue emg::Data.Logic.queue_add_to_draw_
-#define ToDraw(eIndexToDraw) emg::render::InsertInDrawPipline(eIndexToDraw);
-#define ToHide(eIndexToDraw) emg::render::RemoveInDrawPipline(eIndexToDraw);
+#define ToDraw(eIndexToDraw) emg::render::InsertInDrawPipeline(eIndexToDraw);
+#define ToHide(eIndexToDraw) emg::render::RemoveInDrawPipeline(eIndexToDraw);
 
 enum WAYMASK {
 	X = gmth::SInstnOffSet::WAYMASK::X,

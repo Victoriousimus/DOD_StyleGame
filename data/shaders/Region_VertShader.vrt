@@ -10,20 +10,33 @@ layout(std140, binding = 0) uniform SpaceMatrix {
     mat4 ViewProjMatrix;
 };
 layout(std430, binding = 1) readonly buffer RegionOffsets {
-    vec2 Transform[];
+    vec2 Offsets[];
 };
 layout(std430, binding = 4) readonly buffer RegionMapping {
     float LayerId[9];
 };
+
 out vec2  TexCoord;
 out float DifColor;
+
 void main() {
-    vec2 XYpos = attrib_vertex_Pos + Transform[gl_InstanceID + gl_BaseInstance];
-	vec2 TexPos = XYpos/512.0f;
-    vec3 FrontVec = vec3(0.5773502,0.5773502,0.5773502);
-    vec3 ZetUpVec = vec3(0.0, 1.0, 0.0);
-	float vHeight = texture(uHeightMapArray, vec3(TexPos, (TexPos.x * 3.0f) + TexPos.y)).g * 24.0f;
-	DifColor = clamp(dot( ZetUpVec, FrontVec ), 0.25, 0.93); // Учитываем матрицу модели
+    vec2 worldPos = attrib_vertex_Pos + Offsets[gl_InstanceID + gl_BaseInstance];
+    vec3 frontVec = vec3(0.5773502,0.5773502,0.5773502);
+    vec3 zetUpVec = vec3(0.0, 1.0, 0.0);
+	
+	ivec2  MapCell = ivec2(worldPos) / 512;
+	float texLayer = LayerId[ (MapCell.y * 3) + MapCell.x + 4];
+	vec2  texLocal = mod(worldPos, 512.0f) /512.0f;
+	float vHeight = texture(uHeightMapArray, vec3(texLocal, texLayer)).g * 24.0f;
+	
+	/*
+	ivec2  MapCell = ivec2(worldPos) / 512;
+	int texLayer = LayerId[ (MapCell.y * 3) + MapCell.x + 4];
+	ivec2  texLocal = ivec2( mod(worldPos, 512.0f) );
+	float vHeight = texelFetch(uHeightMapArray, ivec3(texLocal, texLayer), 0).g / 2.0f;
+	*/
+	
+	DifColor = clamp(dot( zetUpVec, frontVec ), 0.25, 0.93); // Учитываем матрицу модели
     TexCoord = attrib_vertex_Tex;
-    gl_Position = ViewProjMatrix * vec4(XYpos.x, vHeight, XYpos.y, 1.0);
+    gl_Position = ViewProjMatrix * vec4(worldPos.x, vHeight, worldPos.y, 1.0);
 }
