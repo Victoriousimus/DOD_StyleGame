@@ -13,7 +13,7 @@ layout(std430, binding = 1) readonly buffer RegionOffsets {
     vec2 Offsets[];
 };
 layout(std430, binding = 4) readonly buffer RegionMapping {
-    float LayerId[9];
+    int LayerId[9];
 };
 
 out vec2  TexCoord;
@@ -24,19 +24,12 @@ void main() {
     vec3 frontVec = vec3(0.5773502,0.5773502,0.5773502);
     vec3 zetUpVec = vec3(0.0, 1.0, 0.0);
 	
-	ivec2  MapCell = ivec2(worldPos) / 512;
-	float texLayer = LayerId[ (MapCell.y * 3) + MapCell.x + 4];
-	vec2  texLocal = mod(worldPos, 512.0f) /512.0f;
-	float vHeight = texture(uHeightMapArray, vec3(texLocal, texLayer)).g * 24.0f;
-	
-	/*
-	ivec2  MapCell = ivec2(worldPos) / 512;
-	int texLayer = LayerId[ (MapCell.y * 3) + MapCell.x + 4];
-	ivec2  texLocal = ivec2( mod(worldPos, 512.0f) );
-	float vHeight = texelFetch(uHeightMapArray, ivec3(texLocal, texLayer), 0).g / 2.0f;
-	*/
-	
-	DifColor = clamp(dot( zetUpVec, frontVec ), 0.25, 0.93); // Учитываем матрицу модели
+	ivec2 MapCell = ivec2(worldPos) / 512;
+	int texLayer = LayerId[(MapCell.y * 3) + MapCell.x + 4];
+	ivec2 texLocal = clamp( ivec2(mod(worldPos, 512.0)), ivec2(0), ivec2(511));
+	float vHeight = texelFetch(uHeightMapArray, ivec3(texLocal, texLayer), 0).r * 24.0f;
+
+	DifColor = clamp(dot( zetUpVec, frontVec ), 0.25, 0.93);
     TexCoord = attrib_vertex_Tex;
     gl_Position = ViewProjMatrix * vec4(worldPos.x, vHeight, worldPos.y, 1.0);
 }

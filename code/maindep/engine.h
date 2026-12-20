@@ -130,7 +130,7 @@ namespace emg {
 				gmth::SInstnAttrib MeshAttribs_[ONLINE_LIMIT]{};			// Массив атрибутов
 				gmth::SDrawOffsets RegionOffsets_[REGION_DRAWS_COUNT]{};	// Массив плоских смещений регионов
 				gmth::U2_2pos RegionMaping_[REGION_HMAPS_COUNT]{};			// Фиксация загруженных регионов
-				f_4b RegionLayers_[REGION_DRAWS_COUNT]{};					// Массив индексов карт высот регионов
+				i_4b RegionLayers_[REGION_DRAWS_COUNT]{};					// Массив индексов карт высот регионов
 				struct {
 					//+++++++++++++++++++++[MODELS]+++++++++++++++++++++
 					PMem MeshAttribs_refc_{};		// &< Указатель на память (GPU) массива атрибутов

@@ -649,7 +649,7 @@ __forceinline void init_wrld_in_GPU() {
 		u_4b type = GL_SHADER_STORAGE_BUFFER, flag = GL_MAP_WRITE_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
 		bufferByteSize = static_cast<i_8b>(REGION_HMAPS_COUNT) * 8;
 		for (i_4b i = 0; i < REGION_HMAPS_COUNT; ++i) {
-			emg::Data.Render.RegionLayers_[i] = static_cast<f_4b>(i);
+			emg::Data.Render.RegionLayers_[i] = i;
 		}
 		emg_GPU.RegionIndexMap_refc_ = bild_storage_refc(&emg_GPU.index_region_indexmap_, bufferByteSize, emg::Layout::Layers, type, flag);
 		if (!emg_GPU.RegionIndexMap_refc_)  Logger.SetError("ERROR::[render.h]: LENDSPACE_UNMAPPED [emg_GPU.RegionIndexMap_refc_]\n");
@@ -726,8 +726,8 @@ __forceinline void load_txtr_to_GPU() {
 			return;
 		}
 		glBindTexture(GL_TEXTURE_2D, emg_GPU.textures_index_[i]);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, x, y, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
@@ -774,27 +774,32 @@ __forceinline void load_hmap_to_GPU() {
 	}
 	glGenTextures(1, &emg_GPU.index_region_heights_);
 	glBindTexture(GL_TEXTURE_2D_ARRAY, emg_GPU.index_region_heights_);
-	glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGBA8, 512, 512, 9);
+	glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGB8, 512, 512, 9);
 	for (i_4b i = 0; i < 3; ++i) {
 		for (i_4b j = 0; j < 3; ++j) {
 			u_1b* data;
 			i_4b tex_index = (i * 3) + j;
 			GeometryfileName[lengt_accum - 5] = '0' + static_cast<t_sym>(i);
 			GeometryfileName[lengt_accum - 9] = '0' + static_cast<t_sym>(j);
-			data = stbi_load(GeometryfileName, &x, &y, &n, 4);
-			if (!data) {
+			data = stbi_load(GeometryfileName, &x, &y, &n, 3);
+			if ( !data || x != 512 || y != 512 ) {
 				Logger.SetError("ERROR::[ render.h ]: texture load [");
 				Logger.SetError(GeometryfileName);
-				Logger.SetError(" ] \n");
+				if(!data) Logger.SetError(" ] TEXTURE_IS_NOT_LOADED\n");
+				if ((x != y != 512)) {
+					Logger.SetError(" ] TEXTURE_SIZE = ");
+					Logger.SetError(x); Logger.SetError(" x "); Logger.SetError(y);
+					Logger.SetError(" \n");
+				}
 				delete[] GeometryfileName;
 				return;
 			}
-			glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, tex_index, x, y, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
+			glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0,0,0, tex_index, x, y, 1, GL_RGB, GL_UNSIGNED_BYTE, data);
 			stbi_image_free(data);
 		}
 	}
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
 	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
