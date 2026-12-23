@@ -29,7 +29,42 @@
 
 // загрузка региона
 __forceinline void Interpolation_UpdateLendspaces() {
+	emg::Data.Render.RegionCommands_[0].inst_count = 1;
+	i_4b full_lod_instance = 1;
+	i_4b c = 8;
+	for (i_4b i = 1; i < REGION_COMND_COUNT; i++) {
+		gmth::SDrawCommand& select = emg::Data.Render.RegionCommands_[i];
+		gmth::SDrawCommand& prev = emg::Data.Render.RegionCommands_[i - 1];
+		select.inst_first = prev.inst_first + prev.inst_count;
+		select.inst_count = c;
+		full_lod_instance += c;
+		c *= 2;
+	}
+	if (full_lod_instance != sizeof(emg::Data.Render.RegionOffsets_) / sizeof(gmth::SDrawOffsets)) {
+		Logger.SetError("ERROR::[ render.h ]: FAIL_REGION_DATA_SIZE \n");
+		Logger.SetError("full_lod_instance = ");
+		Logger.SetError(full_lod_instance);
+		Logger.SetError("\nsizeof(emg::Data.Render.RegionOffsets_) / sizeof(gmth::SDrawOffsets) = ");
+		Logger.SetError( sizeof(emg::Data.Render.RegionOffsets_) / sizeof(gmth::SDrawOffsets));
+		Logger.SetError("\n");
+		for (i_4b i = 0; i < REGION_COMND_COUNT; i++) {
+			gmth::SDrawCommand& select = emg::Data.Render.RegionCommands_[i];
+			select.inst_first = 0;
+			select.inst_count = 0;
+		}
+		return;
+	}
+	i_4b full_elements_count = 1;
+	emg::Data.Render.RegionOffsets_[0] = {0,0};
+	for (i_4b i = 1; i < REGION_COMND_COUNT; i++) {
+		i_4b elements_count = ((i * 2 + 1) * 2) + ((i * 2 - 1) * 2);
+		for (i_4b j = full_elements_count; j < full_elements_count + elements_count; j++) {
+			gmth::SDrawOffsets select = emg::Data.Render.RegionOffsets_[j];
 
+
+		}
+		full_elements_count += elements_count;
+	}
 }
 // Обновление массива атрибутов
 __forceinline void Interpolation_UpdateAttributes() {
@@ -37,19 +72,18 @@ __forceinline void Interpolation_UpdateAttributes() {
 		//DRW_Attribs[i].yaw += 0.01f;
 	}
 }
-
 // Считать ввод для камеры, изменить позицию и углы
 __forceinline void Interpolation_UpdateCameraData() {
 	emg_DrawData.Camera.angle_.x += static_cast<f_4b>(emg_WindowData.Input.cursor_displacement_.x) * emg_WindowData.Params.Input.mouse_sensitivity_;
 	emg_DrawData.Camera.angle_.y += static_cast<f_4b>(emg_WindowData.Input.cursor_displacement_.y) * emg_WindowData.Params.Input.mouse_sensitivity_;
 	//Нормализуем поворот по осям
-	if (emg_DrawData.Camera.angle_.x < 0) emg_DrawData.Camera.angle_.x += MTH_RADIANS;
-	else if (emg_DrawData.Camera.angle_.x > MTH_RADIANS) emg_DrawData.Camera.angle_.x -= MTH_RADIANS;
-	if (emg_DrawData.Camera.angle_.y > MTH_MAX_ANG_Y) emg_DrawData.Camera.angle_.y = MTH_MAX_ANG_Y;
-	else if (emg_DrawData.Camera.angle_.y < MTH_MIN_ANG_Y) emg_DrawData.Camera.angle_.y = MTH_MIN_ANG_Y;
+	if (emg_DrawData.Camera.angle_.x < 0) emg_DrawData.Camera.angle_.x += GMTH_RADIANS;
+	else if (emg_DrawData.Camera.angle_.x > GMTH_RADIANS) emg_DrawData.Camera.angle_.x -= GMTH_RADIANS;
+	if (emg_DrawData.Camera.angle_.y > GMTH_MAX_ANG_Y) emg_DrawData.Camera.angle_.y = GMTH_MAX_ANG_Y;
+	else if (emg_DrawData.Camera.angle_.y < GMTH_MIN_ANG_Y) emg_DrawData.Camera.angle_.y = GMTH_MIN_ANG_Y;
 	//Запицем для оптимизации вызова cos(x), sin(x)
-	emg_DrawData.Camera.ang_front_.x = sinf(emg_DrawData.Camera.angle_.x);
-	emg_DrawData.Camera.ang_front_.z = cosf(emg_DrawData.Camera.angle_.x);
+	emg_DrawData.Camera.ang_front_.x = gmth::sin(emg_DrawData.Camera.angle_.x);//qf_sin(emg_DrawData.Camera.angle_.x);
+	emg_DrawData.Camera.ang_front_.z = gmth::cos(emg_DrawData.Camera.angle_.x);//qf_cos(emg_DrawData.Camera.angle_.x);
 	//Считываем смещение по осям
 	if (emg_WindowData.Input.key_flags_[EMG_INPUT_FRONT]) {
 		emg_DrawData.Camera.pos_.x += emg_DrawData.Camera.velocity_ * emg_DrawData.Camera.ang_front_.x;
@@ -71,10 +105,10 @@ __forceinline void Interpolation_UpdateCameraData() {
 	if (emg_WindowData.Input.key_flags_[EMG_INPUT_UP])   emg_DrawData.Camera.pos_.y += emg_DrawData.Camera.velocity_;
 	if (emg_WindowData.Input.key_flags_[EMG_INPUT_DOWN]) emg_DrawData.Camera.pos_.y -= emg_DrawData.Camera.velocity_;
 	//Обновим матрицу вида
-	emg_DrawData.Camera.ang_front_.y = cosf(emg_DrawData.Camera.angle_.y);
+	emg_DrawData.Camera.ang_front_.y = gmth::cos(emg_DrawData.Camera.angle_.y);//qf_cos(emg_DrawData.Camera.angle_.y);
 	emg_DrawData.Camera.ang_front_.x *= emg_DrawData.Camera.ang_front_.y;
 	emg_DrawData.Camera.ang_front_.z *= emg_DrawData.Camera.ang_front_.y;
-	emg_DrawData.Camera.ang_front_.y = sinf(emg_DrawData.Camera.angle_.y);
+	emg_DrawData.Camera.ang_front_.y = gmth::sin(emg_DrawData.Camera.angle_.y); //qf_sin(emg_DrawData.Camera.angle_.y);
 	emg_DrawData.Camera.ang_front_ = glm::normalize(emg_DrawData.Camera.ang_front_);
 	emg_DrawData.Camera.view_matrix_ = emg_DrawData.Camera.projection_matrix_ *
 		glm::lookAt( emg_DrawData.Camera.pos_, emg_DrawData.Camera.pos_ + emg_DrawData.Camera.ang_front_, emg_DrawData.Camera.null_view_ );

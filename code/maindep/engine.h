@@ -13,7 +13,7 @@
 	//#define DRAW_CMD_STDOUT
 	//#define DRAW_ATR_STDOUT
 	//#define DRAW_ENT_STDOUT
-	//#define MTH_LIST_STDOUT
+	//#define GMTH_LIST_STDOUT
 	#define DBGONLY(only_debug_process) only_debug_process;
 #else
 	#define DBGONLY(only_debug_process) ;
@@ -29,8 +29,8 @@
 #pragma comment( lib, "glfw3.lib" )     //Добавить в линковкщик либу GLfw
 #pragma warning(disable: 4201)    // Отключить warning об анонимных структурах
 
-#define MTH_ARR_QUEUE 16			// Используем структуру с массивом signed short int c интерфейсом очереди
-#define MTH_LIST_STRCT				// Использовать закрытый односвязный список
+#define GMTH_ARR_QUEUE 16			// Используем структуру с массивом signed short int c интерфейсом очереди
+#define GMTH_LIST_STRCT				// Использовать закрытый односвязный список
 #define VC_EXTRALEAN				// Дополнительное сокращение#ifdef _WIN32
 #define STBI_ONLY_PNG				// Включить только формат PNG
 #define STB_IMAGE_IMPLEMENTATION	// Подключение библиотеки STB_IMAGE
@@ -40,6 +40,7 @@
 #define GLFW_INCLUDE_NONE			// Убираем сторонне подкулючение GLFW
 #define WIN32_LEAN_AND_MEAN			// Убирает редко используемые части Windows API
 #define USE_DUMB_OPTIMIZATE_MAP		// Поиск пути по умолчанию считает ячейку легкопроходимой
+#define GMTH_FAST_SIN_COS		
 #define SPoint2u gmth::U2_2pos
 
 #ifdef EMG_ALLOC_STDOUT
@@ -61,6 +62,8 @@
 #include <GLAD/glad.c>
 #include <GLFW/glfw3.h>
 
+//#include <QFM/qf_math.h>
+//#include <QFM/qf_math.c>
 #include <STB/stb_image.h>
 
 #include <GLM/gtc/type_ptr.hpp>
@@ -88,10 +91,10 @@
 #define BEHEVIOR_PARAMS 8
 
 #define REGION_BAS_LENGTH 128u	//Размер в мапселях
-#define REGION_BAS_MAPXEL 1.0f	//Размер одного мапселя
+#define REGION_BAS_MAPXEL 2.0f	//Размер одного мапселя
 #define REGION_COMND_COUNT 5u	//Ландшафт в буфере
 #define REGION_HMAPS_COUNT 9u	//Ландшафт в отрисовке
-#define REGION_DRAWS_COUNT 9u	//Ландшафт в отрисовке
+#define REGION_DRAWS_COUNT (REGION_COMND_COUNT * 2 + 1) * (REGION_COMND_COUNT * 2 + 1)	//Ландшафт в отрисовке
 
 //ИНДЕКСЫ КОДОВ КЛАВИШ
 #define EMG_INPUT_EXIT 0
@@ -130,7 +133,7 @@ namespace emg {
 				gmth::SInstnAttrib MeshAttribs_[ONLINE_LIMIT]{};			// Массив атрибутов
 				gmth::SDrawOffsets RegionOffsets_[REGION_DRAWS_COUNT]{};	// Массив плоских смещений регионов
 				gmth::U2_2pos RegionMaping_[REGION_HMAPS_COUNT]{};			// Фиксация загруженных регионов
-				i_4b RegionLayers_[REGION_DRAWS_COUNT]{};					// Массив индексов карт высот регионов
+				i_4b RegionLayers_[REGION_HMAPS_COUNT]{};					// Массив индексов карт высот регионов
 				struct {
 					//+++++++++++++++++++++[MODELS]+++++++++++++++++++++
 					PMem MeshAttribs_refc_{};		// &< Указатель на память (GPU) массива атрибутов
